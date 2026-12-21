@@ -1426,12 +1426,12 @@ describe('TestDataFactory', () => {
 
       const buildReqTestResults = () => ({
         sourceTargetsMap: new Map([
-          [{ id: 'req-A' }, [{ id: 36 }]],
-          [{ id: 'req-B' }, [{ id: 39 }]],
+          [{ id: 101 }, [{ id: 36 }]],
+          [{ id: 102 }, [{ id: 39 }]],
         ]),
       });
 
-      test('does nothing and skips the adapter rebuild when neither direction is set to suite', async () => {
+      test('does nothing and skips the adapter rebuild when neither direction is set to a custom sort', async () => {
         testDataFactory.testDataRaw = { suites: buildSuites() };
         testDataFactory.testReqQueryResults = buildTestReqResults();
         testDataFactory.traceAnalysisRequest = { sortBy: { 'req-test': 'query', 'test-req': 'query' } };
@@ -1461,29 +1461,84 @@ describe('TestDataFactory', () => {
         expect(testDataFactory.adoptedQueryResults).toBe('rebuilt-adopted-data');
       });
 
-      test('reorders req-test rows by the linked test case suite position', async () => {
+      const mockBacklogFetch = (workItems: any[]) => {
+        const populate = jest.fn().mockResolvedValue(workItems);
+        testDataFactory.dgDataProvider = {
+          ...(testDataFactory.dgDataProvider || {}),
+          getTicketsDataProvider: jest.fn().mockResolvedValue({ PopulateWorkItemsByIds: populate }),
+        };
+        return populate;
+      };
+      const rank = (id: any, value: number) => ({ id, fields: { 'Microsoft.VSTS.Common.StackRank': value } });
+
+      test('reorders req-test rows by backlog order (Stack Rank, then ID) for backlog', async () => {
+        testDataFactory.testDataRaw = { suites: buildSuites() };
+        testDataFactory.reqTestQueryResults = buildReqTestResults();
+        testDataFactory.teamProject = 'proj';
+        testDataFactory.traceAnalysisRequest = { sortBy: { 'req-test': 'backlog' }, includeCommonColumnsMode: 'both' };
+        testDataFactory.jsonSkinDataAdpater = jest.fn().mockResolvedValue({});
+        // req-A ranks before req-B, even though req-B's test case comes first in the suite order
+        const populate = mockBacklogFetch([rank(101, 1), rank(102, 2)]);
+
+        await testDataFactory.applySuiteOrderSort();
+
+        expect(populate).toHaveBeenCalledWith([101, 102], 'proj');
+        const orderedSourceIds = [...testDataFactory.reqTestQueryResults.sourceTargetsMap.keys()].map(
+          (k) => k.id
+        );
+        expect(orderedSourceIds).toEqual([101, 102]);
+        expect(testDataFactory.jsonSkinDataAdpater).toHaveBeenCalledWith('query-results', false, 'both');
+      });
+
+      test('treats a saved req-test value of suite as backlog', async () => {
         testDataFactory.testDataRaw = { suites: buildSuites() };
         testDataFactory.reqTestQueryResults = buildReqTestResults();
         testDataFactory.traceAnalysisRequest = { sortBy: { 'req-test': 'suite' }, includeCommonColumnsMode: 'both' };
         testDataFactory.jsonSkinDataAdpater = jest.fn().mockResolvedValue({});
+        mockBacklogFetch([rank(101, 1), rank(102, 2)]);
 
         await testDataFactory.applySuiteOrderSort();
 
-        const orderedSourceIds = [...testDataFactory.reqTestQueryResults.sourceTargetsMap.keys()].map(
-          (k) => k.id
-        );
-        expect(orderedSourceIds).toEqual(['req-B', 'req-A']); // req-B -> tc39 (ordinal 0) sorts before req-A -> tc36 (ordinal 1)
+        expect([...testDataFactory.reqTestQueryResults.sourceTargetsMap.keys()].map((k) => k.id)).toEqual([
+          101,
+          102,
+        ]);
       });
 
-      test('sorts both directions independently when both are set to suite', async () => {
+      test('keeps the query order for req-test and still sorts test-req when the backlog fetch fails', async () => {
         testDataFactory.testDataRaw = { suites: buildSuites() };
         testDataFactory.testReqQueryResults = buildTestReqResults();
         testDataFactory.reqTestQueryResults = buildReqTestResults();
         testDataFactory.traceAnalysisRequest = {
-          sortBy: { 'req-test': 'suite', 'test-req': 'suite' },
+          sortBy: { 'req-test': 'backlog', 'test-req': 'suite' },
           includeCommonColumnsMode: 'both',
         };
         testDataFactory.jsonSkinDataAdpater = jest.fn().mockResolvedValue({});
+        const populate = mockBacklogFetch([]);
+        populate.mockRejectedValue(new Error('ado down'));
+
+        await expect(testDataFactory.applySuiteOrderSort()).resolves.not.toThrow();
+
+        expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('Could not apply backlog order sort'));
+        expect([...testDataFactory.reqTestQueryResults.sourceTargetsMap.keys()].map((k) => k.id)).toEqual([
+          101,
+          102,
+        ]);
+        expect([...testDataFactory.testReqQueryResults.sourceTargetsMap.keys()].map((k) => k.id)).toEqual([
+          39, 36, 999,
+        ]);
+      });
+
+      test('sorts both directions independently (req-test by backlog, test-req by suite)', async () => {
+        testDataFactory.testDataRaw = { suites: buildSuites() };
+        testDataFactory.testReqQueryResults = buildTestReqResults();
+        testDataFactory.reqTestQueryResults = buildReqTestResults();
+        testDataFactory.traceAnalysisRequest = {
+          sortBy: { 'req-test': 'backlog', 'test-req': 'suite' },
+          includeCommonColumnsMode: 'both',
+        };
+        testDataFactory.jsonSkinDataAdpater = jest.fn().mockResolvedValue({});
+        mockBacklogFetch([rank(101, 2), rank(102, 1)]);
 
         await testDataFactory.applySuiteOrderSort();
 
@@ -1491,8 +1546,8 @@ describe('TestDataFactory', () => {
           39, 36, 999,
         ]);
         expect([...testDataFactory.reqTestQueryResults.sourceTargetsMap.keys()].map((k) => k.id)).toEqual([
-          'req-B',
-          'req-A',
+          102,
+          101,
         ]);
       });
 
@@ -1515,17 +1570,18 @@ describe('TestDataFactory', () => {
         testDataFactory.testReqQueryResults = undefined;
         testDataFactory.reqTestQueryResults = buildReqTestResults();
         testDataFactory.traceAnalysisRequest = {
-          sortBy: { 'req-test': 'suite', 'test-req': 'suite' },
+          sortBy: { 'req-test': 'backlog', 'test-req': 'suite' },
           includeCommonColumnsMode: 'both',
         };
         testDataFactory.jsonSkinDataAdpater = jest.fn().mockResolvedValue({});
+        mockBacklogFetch([rank(101, 2), rank(102, 1)]);
 
         await expect(testDataFactory.applySuiteOrderSort()).resolves.not.toThrow();
 
         expect(testDataFactory.testReqQueryResults).toBeUndefined();
         expect([...testDataFactory.reqTestQueryResults.sourceTargetsMap.keys()].map((k) => k.id)).toEqual([
-          'req-B',
-          'req-A',
+          102,
+          101,
         ]);
       });
 
