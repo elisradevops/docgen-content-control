@@ -1,7 +1,8 @@
 import {
   buildSuiteOrdinalIndex,
   sortSourceTargetsMapByTestCaseSuite,
-  sortSourceTargetsMapByLinkedTestCaseSuite,
+  buildBacklogRankIndex,
+  sortSourceTargetsMapByBacklog,
 } from '../../utils/traceSortUtils';
 
 describe('traceSortUtils', () => {
@@ -64,57 +65,90 @@ describe('traceSortUtils', () => {
     });
   });
 
-  describe('sortSourceTargetsMapByLinkedTestCaseSuite (req-test direction)', () => {
-    it('orders requirements by the minimum suite ordinal among their linked test cases', () => {
+  describe('buildBacklogRankIndex', () => {
+    it('reads Stack Rank, falling back to Backlog Priority, and skips missing values', () => {
+      const index = buildBacklogRankIndex([
+        { id: 1, fields: { 'Microsoft.VSTS.Common.StackRank': 2000 } },
+        { id: 2, fields: { 'Microsoft.VSTS.Common.BacklogPriority': 5 } },
+        { id: 3, fields: {} },
+        { id: 4, fields: { 'Microsoft.VSTS.Common.StackRank': '1500.5' } },
+        { id: 5, fields: { 'Microsoft.VSTS.Common.StackRank': null } },
+      ]);
+
+      expect(index.get(1)).toBe(2000);
+      expect(index.get(2)).toBe(5);
+      expect(index.get(4)).toBe(1500.5);
+      expect(index.has(3)).toBe(false);
+      expect(index.has(5)).toBe(false);
+    });
+
+    it('handles empty input', () => {
+      expect(buildBacklogRankIndex(undefined as any).size).toBe(0);
+    });
+  });
+
+  describe('sortSourceTargetsMapByBacklog (req-test direction)', () => {
+    it('orders requirements by Stack Rank ascending, then ID ascending', () => {
+      const rankById = new Map([
+        [10, 300],
+        [11, 100],
+        [12, 100],
+        [13, 200],
+      ]);
+      const map = new Map<any, any[]>([
+        [{ id: 10 }, []],
+        [{ id: 12 }, []],
+        [{ id: 13 }, []],
+        [{ id: 11 }, []],
+      ]);
+
+      const sorted = sortSourceTargetsMapByBacklog(map, rankById, new Map());
+
+      expect([...sorted.keys()].map((k) => k.id)).toEqual([11, 12, 13, 10]);
+    });
+
+    it('puts requirements without a Stack Rank last, ordered by ID', () => {
+      const rankById = new Map([[20, 50]]);
+      const map = new Map<any, any[]>([
+        [{ id: 31 }, []],
+        [{ id: 20 }, []],
+        [{ id: 30 }, []],
+      ]);
+
+      const sorted = sortSourceTargetsMapByBacklog(map, rankById, new Map());
+
+      expect([...sorted.keys()].map((k) => k.id)).toEqual([20, 30, 31]);
+    });
+
+    it('keeps the linked test cases of each requirement in suite order', () => {
       const ordinalByTestCaseId = new Map([
         [10, 5],
         [20, 1],
-        [30, 3],
       ]);
-      const map = new Map<any, any[]>([
-        [{ id: 'req-A' }, [{ id: 10 }]],
-        [{ id: 'req-B' }, [{ id: 20 }, { id: 30 }]],
-      ]);
+      const map = new Map<any, any[]>([[{ id: 1 }, [{ id: 10 }, { id: 20 }, { id: 999 }]]]);
 
-      const sorted = sortSourceTargetsMapByLinkedTestCaseSuite(map, ordinalByTestCaseId);
+      const sorted = sortSourceTargetsMapByBacklog(map, new Map([[1, 1]]), ordinalByTestCaseId);
 
-      expect([...sorted.keys()].map((k) => k.id)).toEqual(['req-B', 'req-A']);
+      expect(sorted.get([...sorted.keys()][0])!.map((t) => t.id)).toEqual([20, 10, 999]);
     });
 
-    it('sorts targets within each requirement by suite ordinal', () => {
+    it('does not let suite order influence the requirement order', () => {
       const ordinalByTestCaseId = new Map([
-        [10, 5],
-        [20, 1],
+        [10, 0],
+        [20, 9],
       ]);
-      const map = new Map<any, any[]>([[{ id: 'req-A' }, [{ id: 10 }, { id: 20 }]]]);
-
-      const sorted = sortSourceTargetsMapByLinkedTestCaseSuite(map, ordinalByTestCaseId);
-
-      expect(sorted.get([...sorted.keys()][0])!.map((t) => t.id)).toEqual([20, 10]);
-    });
-
-    it('requirements with no matching suite ordinal sort last', () => {
-      const ordinalByTestCaseId = new Map([[10, 0]]);
+      const rankById = new Map([
+        [1, 2],
+        [2, 1],
+      ]);
       const map = new Map<any, any[]>([
-        [{ id: 'req-unmatched' }, [{ id: 999 }]],
-        [{ id: 'req-matched' }, [{ id: 10 }]],
+        [{ id: 1 }, [{ id: 10 }]],
+        [{ id: 2 }, [{ id: 20 }]],
       ]);
 
-      const sorted = sortSourceTargetsMapByLinkedTestCaseSuite(map, ordinalByTestCaseId);
+      const sorted = sortSourceTargetsMapByBacklog(map, rankById, ordinalByTestCaseId);
 
-      expect([...sorted.keys()].map((k) => k.id)).toEqual(['req-matched', 'req-unmatched']);
-    });
-
-    it('requirements with empty target arrays sort last', () => {
-      const ordinalByTestCaseId = new Map([[10, 0]]);
-      const map = new Map<any, any[]>([
-        [{ id: 'req-empty' }, []],
-        [{ id: 'req-matched' }, [{ id: 10 }]],
-      ]);
-
-      const sorted = sortSourceTargetsMapByLinkedTestCaseSuite(map, ordinalByTestCaseId);
-
-      expect([...sorted.keys()].map((k) => k.id)).toEqual(['req-matched', 'req-empty']);
+      expect([...sorted.keys()].map((k) => k.id)).toEqual([2, 1]);
     });
   });
 });

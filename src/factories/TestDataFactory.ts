@@ -10,7 +10,8 @@ import SuiteOverviewDataSkinAdapter from '../adapters/SuiteOverviewDataSkinAdapt
 import {
   buildSuiteOrdinalIndex,
   sortSourceTargetsMapByTestCaseSuite,
-  sortSourceTargetsMapByLinkedTestCaseSuite,
+  buildBacklogRankIndex,
+  sortSourceTargetsMapByBacklog,
 } from '../utils/traceSortUtils';
 import { settleBounded } from '../utils/boundedSettle';
 
@@ -380,14 +381,17 @@ export default class TestDataFactory {
     }
   }
 
-  // Re-orders already-fetched query-mode trace rows by test-suite order (DFS pre-order, same
-  // order as the generated test description) instead of the ADO query's ORDER BY. Only called
-  // when traceAnalysisRequest.sortBy[direction] === 'suite' for at least one direction. Must run
-  // after fetchTestData() has populated this.testDataRaw.suites.
+  // Re-orders already-fetched query-mode trace rows instead of using the ADO query's ORDER BY:
+  //  - test-req: by test-suite order (DFS pre-order, same order as the generated test description)
+  //    when sortBy['test-req'] === 'suite'.
+  //  - req-test: by backlog order (Stack Rank, then ID) when sortBy['req-test'] is 'backlog'.
+  //    'suite' is the value saved before this option was renamed, so it is treated the same way.
+  // Must run after fetchTestData() has populated this.testDataRaw.suites.
   async applySuiteOrderSort() {
     try {
       const sortBy = this.traceAnalysisRequest?.sortBy || {};
-      if (sortBy['req-test'] !== 'suite' && sortBy['test-req'] !== 'suite') {
+      const sortReqTestByBacklog = sortBy['req-test'] === 'backlog' || sortBy['req-test'] === 'suite';
+      if (!sortReqTestByBacklog && sortBy['test-req'] !== 'suite') {
         return;
       }
 
@@ -400,11 +404,23 @@ export default class TestDataFactory {
         );
       }
 
-      if (sortBy['req-test'] === 'suite' && this.reqTestQueryResults?.sourceTargetsMap) {
-        this.reqTestQueryResults.sourceTargetsMap = sortSourceTargetsMapByLinkedTestCaseSuite(
-          this.reqTestQueryResults.sourceTargetsMap,
-          ordinalByTestCaseId
-        );
+      if (sortReqTestByBacklog && this.reqTestQueryResults?.sourceTargetsMap) {
+        try {
+          const requirements = [...this.reqTestQueryResults.sourceTargetsMap.keys()];
+          const ticketsDataProvider = await this.dgDataProvider.getTicketsDataProvider();
+          const populatedRequirements = await ticketsDataProvider.PopulateWorkItemsByIds(
+            requirements.map((requirement) => requirement?.id),
+            this.teamProject
+          );
+          this.reqTestQueryResults.sourceTargetsMap = sortSourceTargetsMapByBacklog(
+            this.reqTestQueryResults.sourceTargetsMap,
+            buildBacklogRankIndex(populatedRequirements),
+            ordinalByTestCaseId
+          );
+        } catch (err) {
+          // Keep the query order for this direction; the test-req sort below/above is unaffected.
+          logger.error(`Could not apply backlog order sort to trace analysis: ${err.message}`);
+        }
       }
 
       const includeCommonColumnsMode = this.traceAnalysisRequest.includeCommonColumnsMode;

@@ -1035,7 +1035,8 @@ export default class DgContentControls {
 
       if (
         traceAnalysisRequest?.traceAnalysisMode === 'query' &&
-        (traceAnalysisRequest?.sortBy?.['req-test'] === 'suite' ||
+        (traceAnalysisRequest?.sortBy?.['req-test'] === 'backlog' ||
+          traceAnalysisRequest?.sortBy?.['req-test'] === 'suite' ||
           traceAnalysisRequest?.sortBy?.['test-req'] === 'suite')
       ) {
         await testDataFactory.applySuiteOrderSort();
