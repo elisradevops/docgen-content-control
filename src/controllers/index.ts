@@ -22,6 +22,7 @@ import { computeOutputSummary } from '../utils/outputSummary';
 import type { SvdResolvedRange, SvdFunnel } from '../factories/ChangeDataFactory';
 import { runContextStore } from '../services/runContext';
 import { workItemLogContext } from '../utils/logContext';
+import { normalizeRelatedItemsRequest } from '../utils/relatedItemsRequest';
 
 let defaultStyles = {
   isBold: false,
@@ -947,7 +948,7 @@ export default class DgContentControls {
       data.includeAttachmentContent,
       data.includeRequirements,
       data.includeCustomerId,
-      data.linkedMomRequest,
+      normalizeRelatedItemsRequest(data),
       data.traceAnalysisRequest,
       data.nonRecursiveTestSuiteIdList,
       isStpMode,
@@ -965,7 +966,7 @@ export default class DgContentControls {
     includeAttachmentContent: boolean = false,
     includeRequirements?: boolean,
     includeCustomerId?: boolean,
-    linkedMomRequest?: any,
+    relatedItemsRequest?: any,
     traceAnalysisRequest?: any,
     nonRecursiveTestSuiteIdList?: number[],
     isStpMode: boolean = false,
@@ -1000,7 +1001,7 @@ export default class DgContentControls {
         'planOnly',
         includeRequirements,
         includeCustomerId,
-        linkedMomRequest,
+        relatedItemsRequest,
         traceAnalysisRequest,
         false,
         this.dgDataProviderAzureDevOps,
@@ -1020,9 +1021,9 @@ export default class DgContentControls {
         await testDataFactory.fetchQueryResults();
       }
 
-      if (linkedMomRequest?.linkedMomMode === 'query') {
-        logger.debug('fetching linked mom results with params', { linkedMomRequest });
-        await testDataFactory.fetchLinkedMomResults();
+      if (relatedItemsRequest?.relatedItemsMode === 'query') {
+        logger.debug('fetching related items results with params', { relatedItemsRequest });
+        await testDataFactory.fetchRelatedItemsResults();
       }
 
       //init the adopted data

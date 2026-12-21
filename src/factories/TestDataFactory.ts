@@ -34,7 +34,7 @@ export default class TestDataFactory {
   includeTestPhase: boolean;
   includeRequirements: boolean;
   includeCustomerId: boolean;
-  linkedMomRequest: any;
+  relatedItemsRequest: any;
   traceAnalysisRequest: any;
   // Actually holds { sourceTargetsMap, sortingSourceColumnsMap, sortingTargetsColumnsMap }
   // (see TicketsDataProvider.GetQueryResultsFromWiql return shape), not a bare Map.
@@ -51,7 +51,7 @@ export default class TestDataFactory {
   requirementToTestCaseTraceMap: Map<string, string[]>;
   testCaseToRequirementsTraceMap: Map<string, string[]>;
   testCaseToRequirementsLookup: Map<number, Set<any>>;
-  testCaseToLinkedMomLookup: Map<number, Set<any>>;
+  testCaseToRelatedItemsLookup: Map<number, Set<any>>;
   stepResultDetailsMap: Map<string, any>;
   formattingSettings: any;
 
@@ -67,7 +67,7 @@ export default class TestDataFactory {
     runAttachmentMode: string = 'both',
     includeRequirements: boolean = false,
     includeCustomerId: boolean = false,
-    linkedMomRequest: any = undefined,
+    relatedItemsRequest: any = undefined,
     traceAnalysisRequest: any = undefined,
     includeTestResults: boolean = false,
     dgDataProvider: any,
@@ -92,7 +92,7 @@ export default class TestDataFactory {
     this.runAttachmentMode = runAttachmentMode;
     this.includeRequirements = includeRequirements;
     this.includeCustomerId = includeCustomerId;
-    this.linkedMomRequest = linkedMomRequest;
+    this.relatedItemsRequest = relatedItemsRequest;
     this.traceAnalysisRequest = traceAnalysisRequest;
     this.dgDataProvider = dgDataProvider;
     this.templatePath = templatePath;
@@ -111,7 +111,7 @@ export default class TestDataFactory {
     this.testCaseToRequirementsTraceMap = new Map<string, string[]>();
     this.requirementToTestCaseTraceMap = new Map<string, string[]>();
     this.testCaseToRequirementsLookup = new Map<number, Set<any>>();
-    this.testCaseToLinkedMomLookup = new Map<number, Set<any>>();
+    this.testCaseToRelatedItemsLookup = new Map<number, Set<any>>();
     this.formattingSettings = formattingSettings;
     this.flatSuiteTestCases = flatSuiteTestCases;
     this.includeTestSteps = includeTestSteps;
@@ -159,9 +159,9 @@ export default class TestDataFactory {
         true,
         this.includeRequirements,
         this.includeCustomerId,
-        this.linkedMomRequest.linkedMomMode === 'relation',
+        this.relatedItemsRequest.relatedItemsMode === 'relation',
         this.stepResultDetailsMap,
-        this.testCaseToLinkedMomLookup,
+        this.testCaseToRelatedItemsLookup,
         testSuites
       );
 
@@ -414,25 +414,25 @@ export default class TestDataFactory {
     }
   }
 
-  async fetchLinkedMomResults() {
+  async fetchRelatedItemsResults() {
     try {
       const ticketsDataProvider = await this.dgDataProvider.getTicketsDataProvider();
-      const testCaseToLinkedMomMap = new Map<number, Set<any>>();
-      if (this.linkedMomRequest.linkedMomQuery) {
-        logger.info('starting to fetch linked mom results');
+      const testCaseToRelatedItemsMap = new Map<number, Set<any>>();
+      if (this.relatedItemsRequest.relatedItemsQuery) {
+        logger.info('starting to fetch related items results');
 
-        logger.info('fetching test case linked mom');
+        logger.info('fetching test case related items');
         await ticketsDataProvider.GetQueryResultsFromWiql(
-          this.linkedMomRequest.linkedMomQuery.wiql.href,
+          this.relatedItemsRequest.relatedItemsQuery.wiql.href,
           true,
-          testCaseToLinkedMomMap
+          testCaseToRelatedItemsMap
         );
       }
-      logger.debug(`size of linked mom results ${testCaseToLinkedMomMap?.size}`);
+      logger.debug(`size of related items results ${testCaseToRelatedItemsMap?.size}`);
 
-      this.testCaseToLinkedMomLookup = testCaseToLinkedMomMap;
+      this.testCaseToRelatedItemsLookup = testCaseToRelatedItemsMap;
     } catch (err) {
-      logger.error(`Could not fetch linked mom results: ${err.message}`);
+      logger.error(`Could not fetch related items results: ${err.message}`);
     }
   }
 
@@ -819,8 +819,8 @@ export default class TestDataFactory {
                       ? this.AdaptTestCaseRequirements(testCase, isByQuery)
                       : undefined;
 
-                    let testCaseLinkedMom =
-                      this.linkedMomRequest.linkedMomMode !== 'none'
+                    let testCaseRelatedItems =
+                      this.relatedItemsRequest.relatedItemsMode !== 'none'
                         ? this.adaptTestCaseMomRelation(testCase)
                         : undefined;
 
@@ -870,7 +870,7 @@ export default class TestDataFactory {
                       testCaseStepsSkinData,
                       testCaseAttachments,
                       testCaseRequirements,
-                      testCaseLinkedMom,
+                      testCaseRelatedItems,
                       testCaseDocAttachmentsAdoptedData,
                       //Insert page break only if it's not the first test case
                       insertPageBreak: insertPageBreak,

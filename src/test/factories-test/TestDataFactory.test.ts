@@ -107,8 +107,8 @@ describe('TestDataFactory', () => {
     runAttachmentMode: 'both',
     includeRequirements: true,
     includeCustomerId: false,
-    linkedMomRequest: {
-      linkedMomMode: 'none', // Default mode to avoid undefined errors
+    relatedItemsRequest: {
+      relatedItemsMode: 'none', // Default mode to avoid undefined errors
     },
     traceAnalysisRequest: {
       reqTestQuery: { wiql: { href: 'req-test-query-url' } },
@@ -145,7 +145,7 @@ describe('TestDataFactory', () => {
       params.runAttachmentMode,
       params.includeRequirements,
       params.includeCustomerId,
-      params.linkedMomRequest,
+      params.relatedItemsRequest,
       params.traceAnalysisRequest,
       params.includeTestResults,
       params.dgDataProvider,
@@ -204,7 +204,7 @@ describe('TestDataFactory', () => {
         undefined, // runAttachmentMode
         undefined, // includeRequirements
         undefined, // includeCustomerId
-        undefined, // includeLinkedMom
+        undefined, // includeRelatedItems
         undefined, // traceAnalysisRequest
         undefined, // includeTestResults
         mockProviders.dgDataProvider, // dgDataProvider
@@ -241,7 +241,7 @@ describe('TestDataFactory', () => {
         'both', // runAttachmentMode
         false, // includeRequirements
         false, // includeCustomerId
-        undefined, // includeLinkedMom
+        undefined, // includeRelatedItems
         undefined, // traceAnalysisRequest
         false, // includeTestResults
         mockProviders.dgDataProvider, // dgDataProvider
@@ -696,7 +696,7 @@ describe('TestDataFactory', () => {
       const factory = createTestDataFactory({
         ...defaultParams,
         includeAttachmentContent: true,
-        linkedMomRequest: { linkedMomMode: 'relation' },
+        relatedItemsRequest: { relatedItemsMode: 'relation' },
       } as any);
 
       (factory as any).testDataRaw = {
@@ -749,9 +749,9 @@ describe('TestDataFactory', () => {
       expect(testCaseData.testCaseDocAttachmentsAdoptedData.testCaseLevel.length).toBeGreaterThan(0);
 
       // MOM relations should be present via adaptTestCaseMomRelation
-      expect(testCaseData.testCaseLinkedMom).toBeDefined();
-      expect(testCaseData.testCaseLinkedMom.length).toBe(1);
-      expect(testCaseData.testCaseLinkedMom[0].fields[2].value).toBe('Task');
+      expect(testCaseData.testCaseRelatedItems).toBeDefined();
+      expect(testCaseData.testCaseRelatedItems.length).toBe(1);
+      expect(testCaseData.testCaseRelatedItems[0].fields[2].value).toBe('Task');
     });
 
     test('jsonSkinDataAdpater default branch should log and rethrow when per-test-case mapping fails', async () => {
@@ -1127,9 +1127,9 @@ describe('TestDataFactory', () => {
           true,
           true,
           false,
-          false, // linkedMomMode === 'relation' (which is false since mode is 'none')
+          false, // relatedItemsMode === 'relation' (which is false since mode is 'none')
           defaultParams.stepResultDetailsMap,
-          expect.any(Map), // testCaseToLinkedMomLookup
+          expect.any(Map), // testCaseToRelatedItemsLookup
           expect.arrayContaining([expect.objectContaining({ id: 456 })]) // testSuites
         );
 
@@ -1541,11 +1541,11 @@ describe('TestDataFactory', () => {
       });
     });
 
-    describe('fetchLinkedMomResults', () => {
-      test('should fetch linked MOM results and populate lookup map', async () => {
-        // Configure linkedMomRequest to include a linkedMomQuery
-        testDataFactory.linkedMomRequest = {
-          linkedMomQuery: { wiql: { href: 'linked-mom-query-url' } },
+    describe('fetchRelatedItemsResults', () => {
+      test('should fetch related items results and populate lookup map', async () => {
+        // Configure relatedItemsRequest to include a relatedItemsQuery
+        testDataFactory.relatedItemsRequest = {
+          relatedItemsQuery: { wiql: { href: 'related-items-query-url' } },
         } as any;
 
         mockProviders.ticketsDataProvider.GetQueryResultsFromWiql.mockImplementation(
@@ -1554,15 +1554,15 @@ describe('TestDataFactory', () => {
           }
         );
 
-        await testDataFactory.fetchLinkedMomResults();
+        await testDataFactory.fetchRelatedItemsResults();
 
         expect(mockProviders.ticketsDataProvider.GetQueryResultsFromWiql).toHaveBeenCalledWith(
-          'linked-mom-query-url',
+          'related-items-query-url',
           true,
           expect.any(Map)
         );
-        expect(testDataFactory.testCaseToLinkedMomLookup).toBeInstanceOf(Map);
-        expect(testDataFactory.testCaseToLinkedMomLookup.size).toBe(1);
+        expect(testDataFactory.testCaseToRelatedItemsLookup).toBeInstanceOf(Map);
+        expect(testDataFactory.testCaseToRelatedItemsLookup.size).toBe(1);
       });
     });
   });

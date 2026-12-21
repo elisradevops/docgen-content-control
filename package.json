@@ -19,8 +19,8 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@elisra-devops/docgen-data-provider": "^1.149.0",
-    "@elisra-devops/docgen-skins": "^0.33.0",
+    "@elisra-devops/docgen-data-provider": "^1.149.1",
+    "@elisra-devops/docgen-skins": "^0.34.0",
     "@types/html-minifier-terser": "^7.0.2",
     "axios": "^1.7.2",
     "cheerio": "^1.0.0",

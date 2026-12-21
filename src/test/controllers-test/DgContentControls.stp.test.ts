@@ -65,7 +65,7 @@ describe('DgContentControls STP generation', () => {
       testReqAdoptedData: { adoptedData: [{ id: 't1' }] },
     },
     fetchQueryResults: jest.fn().mockResolvedValue(undefined),
-    fetchLinkedMomResults: jest.fn().mockResolvedValue(undefined),
+    fetchRelatedItemsResults: jest.fn().mockResolvedValue(undefined),
     fetchTestData: jest.fn().mockResolvedValue(undefined),
     fetchLinkedRequirementsTrace: jest.fn().mockResolvedValue(undefined),
     getAttachmentMinioData: jest.fn().mockReturnValue([]),
@@ -103,14 +103,14 @@ describe('DgContentControls STP generation', () => {
       false,
       true,
       false,
-      { linkedMomMode: 'query' },
+      { relatedItemsMode: 'query' },
       { traceAnalysisMode: 'query' },
       [10, 20],
       true
     );
 
     expect(factoryInstance.fetchQueryResults).toHaveBeenCalledTimes(1);
-    expect(factoryInstance.fetchLinkedMomResults).toHaveBeenCalledTimes(1);
+    expect(factoryInstance.fetchRelatedItemsResults).toHaveBeenCalledTimes(1);
     expect(factoryInstance.fetchTestData).toHaveBeenCalledWith(true);
 
     expect(controls.map((c: any) => c.title)).toEqual([
@@ -164,7 +164,7 @@ describe('DgContentControls STP generation', () => {
       false,
       false,
       false,
-      { linkedMomMode: 'none' },
+      { relatedItemsMode: 'none' },
       { traceAnalysisMode: 'none' },
       [10],
       true
@@ -192,7 +192,7 @@ describe('DgContentControls STP generation', () => {
       false,
       true,
       false,
-      { linkedMomMode: 'none' },
+      { relatedItemsMode: 'none' },
       { traceAnalysisMode: 'none' },
       [10],
       true
@@ -232,7 +232,7 @@ describe('DgContentControls STP generation', () => {
         includeAttachmentContent: false,
         includeRequirements: true,
         includeCustomerId: false,
-        linkedMomRequest: { linkedMomMode: 'none' },
+        relatedItemsRequest: { relatedItemsMode: 'none' },
         traceAnalysisRequest: { traceAnalysisMode: 'none' },
         flatSuiteTestCases: false,
         nonRecursiveTestSuiteIdList: [10],
@@ -264,7 +264,7 @@ describe('DgContentControls STP generation', () => {
       false,
       true,
       false,
-      { linkedMomMode: 'none' },
+      { relatedItemsMode: 'none' },
       { traceAnalysisMode: 'none' },
       [10],
       false
@@ -287,7 +287,7 @@ describe('DgContentControls STP generation', () => {
       false,
       true,
       false,
-      { linkedMomMode: 'none' },
+      { relatedItemsMode: 'none' },
       { traceAnalysisMode: 'none' },
       [10, 20],
       false
@@ -314,7 +314,7 @@ describe('DgContentControls STP generation', () => {
       false,
       true,
       false,
-      { linkedMomMode: 'none' },
+      { relatedItemsMode: 'none' },
       { traceAnalysisMode: 'none' },
       undefined,
       false
@@ -337,7 +337,7 @@ describe('DgContentControls STP generation', () => {
       false,
       true,
       false,
-      { linkedMomMode: 'none' },
+      { relatedItemsMode: 'none' },
       { traceAnalysisMode: 'none' },
       ['10'] as any,
       false
@@ -364,7 +364,7 @@ describe('DgContentControls STP generation', () => {
       false,
       true,
       false,
-      { linkedMomMode: 'none' },
+      { relatedItemsMode: 'none' },
       { traceAnalysisMode: 'none' },
       ['   '] as any,
       false

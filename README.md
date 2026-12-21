@@ -152,8 +152,8 @@ Generates a test description table based on a test plan and selected suites.
     "includeAttachmentContent": false,
     "includeRequirements": true,
     "includeCustomerId": false,
-    "linkedMomRequest": {
-      "linkedMomMode": "none"
+    "relatedItemsRequest": {
+      "relatedItemsMode": "none"
     },
     "traceAnalysisRequest": {
       "traceAnalysisMode": "none"
