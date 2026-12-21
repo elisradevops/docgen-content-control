@@ -12,7 +12,7 @@ jest.mock('../../factories/TestDataFactory', () =>
     adoptedTestData: [],
     adoptedQueryResults: {},
     fetchQueryResults: jest.fn().mockResolvedValue(undefined),
-    fetchLinkedMomResults: jest.fn().mockResolvedValue(undefined),
+    fetchRelatedItemsResults: jest.fn().mockResolvedValue(undefined),
     fetchTestData: jest.fn().mockResolvedValue(undefined),
     fetchLinkedRequirementsTrace: jest.fn().mockResolvedValue(undefined),
     getAttachmentMinioData: jest.fn().mockReturnValue([]),
@@ -58,7 +58,7 @@ describe('DgContentControls STP heading behavior', () => {
       false,
       false,
       false,
-      { linkedMomMode: 'none' },
+      { relatedItemsMode: 'none' },
       { traceAnalysisMode: 'none' },
       [10],
       true
@@ -101,7 +101,7 @@ describe('DgContentControls STP heading behavior', () => {
       false,
       false,
       false,
-      { linkedMomMode: 'none' },
+      { relatedItemsMode: 'none' },
       { traceAnalysisMode: 'none' },
       [10],
       false
